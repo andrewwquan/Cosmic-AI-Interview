@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Task 1 analytical solution</title>
+  <style>
+    html, body {
+      width: 1800px;
+      height: 520px;
+      margin: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #111827;
+      font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+    }
+    math {
+      font-size: 60px;
+    }
+    .equations {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+    .definition math {
+      font-size: 46px;
+    }
+  </style>
+</head>
+<body>
+  <div class="equations">
+    <math display="block" aria-label="x of t equals e to the negative beta t over two times the quantity x naught cosine omega d t plus the fraction v naught plus beta x naught over two divided by omega d times sine omega d t">
+      <mrow>
+        <mi>x</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo>
+        <msup>
+          <mi>e</mi>
+          <mrow><mo>−</mo><mfrac><mrow><mi>β</mi><mi>t</mi></mrow><mn>2</mn></mfrac></mrow>
+        </msup>
+        <mo>[</mo>
+        <msub><mi>x</mi><mn>0</mn></msub>
+        <mi>cos</mi><mo>(</mo><msub><mi>ω</mi><mi>d</mi></msub><mi>t</mi><mo>)</mo>
+        <mo>+</mo>
+        <mfrac>
+          <mrow>
+            <msub><mi>v</mi><mn>0</mn></msub>
+            <mo>+</mo>
+            <mfrac><mrow><mi>β</mi><msub><mi>x</mi><mn>0</mn></msub></mrow><mn>2</mn></mfrac>
+          </mrow>
+          <msub><mi>ω</mi><mi>d</mi></msub>
+        </mfrac>
+        <mi>sin</mi><mo>(</mo><msub><mi>ω</mi><mi>d</mi></msub><mi>t</mi><mo>)</mo>
+        <mo>]</mo>
+      </mrow>
+    </math>
+
+    <div class="definition">
+      <math display="block" aria-label="omega d equals the square root of omega squared minus the quantity beta over two squared">
+        <mrow>
+          <msub><mi>ω</mi><mi>d</mi></msub><mo>=</mo>
+          <msqrt>
+            <mrow>
+              <msup><mi>ω</mi><mn>2</mn></msup>
+              <mo>−</mo>
+              <msup>
+                <mrow><mo>(</mo><mfrac><mi>β</mi><mn>2</mn></mfrac><mo>)</mo></mrow>
+                <mn>2</mn>
+              </msup>
+            </mrow>
+          </msqrt>
+        </mrow>
+      </math>
+    </div>
+  </div>
+</body>
+</html>

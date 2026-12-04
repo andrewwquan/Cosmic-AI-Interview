@@ -1,0 +1,224 @@
+<div id="task1-unforced-motion">
+  <style>
+    #task1-unforced-motion { display: grid; gap: calc(var(--font-size-base) * 0.8); color: var(--foreground); }
+    #task1-unforced-motion .tum-heading { display: grid; gap: calc(var(--font-size-base) * 0.2); }
+    #task1-unforced-motion .tum-stage { display: grid; gap: calc(var(--font-size-base) * 0.55); }
+    #task1-unforced-motion .tum-row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: calc(var(--font-size-base) * 0.5); }
+    #task1-unforced-motion .tum-row-label { display: grid; gap: 2px; }
+    #task1-unforced-motion .tum-track { position: relative; height: 72px; overflow: hidden; }
+    #task1-unforced-motion .tum-track-line { position: absolute; left: 4%; right: 4%; top: 36px; height: 2px; background: var(--border); }
+    #task1-unforced-motion .tum-wall { position: absolute; left: 3%; top: 10px; width: 4px; height: 54px; background: var(--muted-foreground); }
+    #task1-unforced-motion .tum-zero { position: absolute; left: 50%; top: 6px; bottom: 6px; width: 1px; background: var(--muted-foreground); opacity: 0.7; }
+    #task1-unforced-motion .tum-zero-label { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); color: var(--muted-foreground); }
+    #task1-unforced-motion .tum-spring { position: absolute; left: 3.5%; top: 22px; height: 28px; overflow: visible; }
+    #task1-unforced-motion .tum-mass { position: absolute; top: 18px; width: 38px; height: 38px; border-radius: 50%; transform: translateX(-50%); }
+    #task1-unforced-motion .tum-mass-a { background: var(--viz-series-1); }
+    #task1-unforced-motion .tum-mass-b { background: var(--viz-series-2); }
+    #task1-unforced-motion .tum-readouts { display: flex; flex-wrap: wrap; gap: calc(var(--font-size-base) * 1.2); }
+    #task1-unforced-motion .tum-readout { display: grid; gap: 2px; }
+    #task1-unforced-motion .tum-chart { width: 100%; height: auto; display: block; overflow: visible; }
+    #task1-unforced-motion .tum-grid { stroke: var(--border); stroke-width: 1; }
+    #task1-unforced-motion .tum-axis { stroke: var(--muted-foreground); stroke-width: 1; }
+    #task1-unforced-motion .tum-line-a { fill: none; stroke: var(--viz-series-1); stroke-width: 2.2; }
+    #task1-unforced-motion .tum-line-b { fill: none; stroke: var(--viz-series-2); stroke-width: 2.2; }
+    #task1-unforced-motion .tum-cursor { stroke: var(--foreground); stroke-width: 1; opacity: 0.7; }
+    #task1-unforced-motion .tum-dot-a { fill: var(--viz-series-1); }
+    #task1-unforced-motion .tum-dot-b { fill: var(--viz-series-2); }
+    #task1-unforced-motion .tum-axis-text { fill: var(--muted-foreground); font-size: 12px; }
+    #task1-unforced-motion .tum-legend { display: flex; flex-wrap: wrap; gap: calc(var(--font-size-base) * 1); }
+    #task1-unforced-motion .tum-key { display: inline-flex; align-items: center; gap: calc(var(--font-size-base) * 0.3); }
+    #task1-unforced-motion .tum-swatch { width: 18px; height: 3px; }
+    #task1-unforced-motion .tum-swatch-a { background: var(--viz-series-1); }
+    #task1-unforced-motion .tum-swatch-b { background: var(--viz-series-2); }
+    #task1-unforced-motion .tum-controls { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--font-size-base) * 0.7); align-items: center; }
+    #task1-unforced-motion .tum-slider-wrap { display: grid; gap: calc(var(--font-size-base) * 0.25); }
+    @media (max-width: 560px) {
+      #task1-unforced-motion .tum-row { grid-template-columns: 1fr; gap: 0; }
+      #task1-unforced-motion .tum-controls { grid-template-columns: 1fr; }
+      #task1-unforced-motion .tum-controls .btn { width: 100%; }
+    }
+  </style>
+
+  <div class="tum-heading">
+    <h2>Task 1: unforced motion</h2>
+    <div class="text-small text-muted">ω = 2π, x(0) = 1, v(0) = 1, u(t) = 0</div>
+  </div>
+
+  <div class="tum-stage">
+    <div class="tum-row">
+      <div class="tum-row-label">
+        <span>Undamped</span>
+        <span class="text-small text-muted">β = 0</span>
+      </div>
+      <div class="tum-track" aria-label="Undamped particle position">
+        <div class="tum-track-line"></div><div class="tum-wall"></div><div class="tum-zero"></div>
+        <div class="tum-zero-label text-small">x = 0</div>
+        <svg class="tum-spring" id="tum-spring-a" aria-hidden="true"></svg>
+        <div class="tum-mass tum-mass-a" id="tum-mass-a"></div>
+      </div>
+    </div>
+    <div class="tum-row">
+      <div class="tum-row-label">
+        <span>Damped</span>
+        <span class="text-small text-muted">β = 0.5 s⁻¹</span>
+      </div>
+      <div class="tum-track" aria-label="Damped particle position">
+        <div class="tum-track-line"></div><div class="tum-wall"></div><div class="tum-zero"></div>
+        <div class="tum-zero-label text-small">x = 0</div>
+        <svg class="tum-spring" id="tum-spring-b" aria-hidden="true"></svg>
+        <div class="tum-mass tum-mass-b" id="tum-mass-b"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tum-readouts tabular-nums" aria-live="polite">
+    <div class="tum-readout"><span class="text-small text-muted">Time</span><span id="tum-time">0.00 s</span></div>
+    <div class="tum-readout"><span class="text-small text-muted">Undamped position</span><span id="tum-x-a">1.000</span></div>
+    <div class="tum-readout"><span class="text-small text-muted">Damped position</span><span id="tum-x-b">1.000</span></div>
+  </div>
+
+  <div class="tum-legend text-small">
+    <span class="tum-key"><span class="tum-swatch tum-swatch-a"></span>Undamped β = 0</span>
+    <span class="tum-key"><span class="tum-swatch tum-swatch-b"></span>Damped β = 0.5</span>
+  </div>
+
+  <svg class="tum-chart" id="tum-chart" viewBox="0 0 720 285" role="img" aria-labelledby="tum-chart-title tum-chart-desc">
+    <title id="tum-chart-title">Undamped and damped oscillator position over ten seconds</title>
+    <desc id="tum-chart-desc">Both particles begin at position one with velocity one. The undamped particle maintains its amplitude, while the damped particle's amplitude shrinks toward zero.</desc>
+    <line class="tum-grid" x1="54" y1="30" x2="700" y2="30"></line>
+    <line class="tum-axis" x1="54" y1="135" x2="700" y2="135"></line>
+    <line class="tum-grid" x1="54" y1="240" x2="700" y2="240"></line>
+    <line class="tum-grid" x1="54" y1="30" x2="54" y2="240"></line>
+    <line class="tum-grid" x1="377" y1="30" x2="377" y2="240"></line>
+    <line class="tum-grid" x1="700" y1="30" x2="700" y2="240"></line>
+    <text class="tum-axis-text" x="46" y="34" text-anchor="end">+1.1</text>
+    <text class="tum-axis-text" x="46" y="139" text-anchor="end">0</text>
+    <text class="tum-axis-text" x="46" y="244" text-anchor="end">−1.1</text>
+    <text class="tum-axis-text" x="54" y="264" text-anchor="middle">0</text>
+    <text class="tum-axis-text" x="377" y="264" text-anchor="middle">5</text>
+    <text class="tum-axis-text" x="700" y="264" text-anchor="middle">10</text>
+    <text class="tum-axis-text" x="377" y="282" text-anchor="middle">time (s)</text>
+    <text class="tum-axis-text" x="8" y="139" transform="rotate(-90 8 139)" text-anchor="middle">position x</text>
+    <path class="tum-line-a" id="tum-path-a"></path>
+    <path class="tum-line-b" id="tum-path-b"></path>
+    <line class="tum-cursor" id="tum-cursor" x1="54" y1="25" x2="54" y2="245"></line>
+    <circle class="tum-dot-a" id="tum-dot-a" r="4"></circle>
+    <circle class="tum-dot-b" id="tum-dot-b" r="4"></circle>
+  </svg>
+
+  <div class="tum-controls">
+    <button class="btn btn-primary" id="tum-play" type="button">Play</button>
+    <div class="tum-slider-wrap">
+      <label class="form-label" for="tum-slider">Move through time: <span id="tum-slider-time" class="tabular-nums">0.00 s</span></label>
+      <input class="form-range" id="tum-slider" type="range" min="0" max="2000" step="1" value="0">
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.getElementById('task1-unforced-motion');
+      const omega = 2 * Math.PI;
+      const beta = 0.5;
+      const gamma = beta / 2;
+      const omegaD = Math.sqrt(omega * omega - gamma * gamma);
+      const x0 = 1;
+      const v0 = 1;
+      const bDamped = (v0 + gamma * x0) / omegaD;
+      const count = 2001;
+      const data = new Array(count);
+      for (let i = 0; i < count; i++) {
+        const t = i / 200;
+        const xa = x0 * Math.cos(omega * t) + (v0 / omega) * Math.sin(omega * t);
+        const xb = Math.exp(-gamma * t) * (x0 * Math.cos(omegaD * t) + bDamped * Math.sin(omegaD * t));
+        data[i] = { t, xa, xb };
+      }
+
+      const slider = root.querySelector('#tum-slider');
+      const play = root.querySelector('#tum-play');
+      const cursor = root.querySelector('#tum-cursor');
+      const dotA = root.querySelector('#tum-dot-a');
+      const dotB = root.querySelector('#tum-dot-b');
+      const massA = root.querySelector('#tum-mass-a');
+      const massB = root.querySelector('#tum-mass-b');
+      const springA = root.querySelector('#tum-spring-a');
+      const springB = root.querySelector('#tum-spring-b');
+      const chartLeft = 54;
+      const chartWidth = 646;
+      const chartX = t => chartLeft + chartWidth * t / 10;
+      const chartY = x => 135 - 105 * x / 1.1;
+      const buildPath = key => data.filter((_, i) => i % 4 === 0).map((d, j) => `${j ? 'L' : 'M'}${chartX(d.t).toFixed(2)},${chartY(d[key]).toFixed(2)}`).join(' ');
+      root.querySelector('#tum-path-a').setAttribute('d', buildPath('xa'));
+      root.querySelector('#tum-path-b').setAttribute('d', buildPath('xb'));
+
+      function drawSpring(svg, endPct) {
+        svg.style.width = `${Math.max(1, endPct - 3.5)}%`;
+        svg.setAttribute('viewBox', '0 0 100 28');
+        const pts = ['0,14', '8,14'];
+        for (let k = 0; k < 12; k++) pts.push(`${8 + (k + 0.5) * 7.1},${k % 2 ? 23 : 5}`);
+        pts.push('96,14', '100,14');
+        svg.innerHTML = `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--muted-foreground)" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>`;
+      }
+
+      function update(index) {
+        const d = data[index];
+        const pctA = 50 + 38 * d.xa / 1.1;
+        const pctB = 50 + 38 * d.xb / 1.1;
+        massA.style.left = `${pctA}%`;
+        massB.style.left = `${pctB}%`;
+        drawSpring(springA, pctA);
+        drawSpring(springB, pctB);
+        const cx = chartX(d.t);
+        cursor.setAttribute('x1', cx); cursor.setAttribute('x2', cx);
+        dotA.setAttribute('cx', cx); dotA.setAttribute('cy', chartY(d.xa));
+        dotB.setAttribute('cx', cx); dotB.setAttribute('cy', chartY(d.xb));
+        root.querySelector('#tum-time').textContent = `${d.t.toFixed(2)} s`;
+        root.querySelector('#tum-x-a').textContent = d.xa.toFixed(3);
+        root.querySelector('#tum-x-b').textContent = d.xb.toFixed(3);
+        root.querySelector('#tum-slider-time').textContent = `${d.t.toFixed(2)} s`;
+        slider.value = String(index);
+      }
+
+      let playing = false;
+      let animationId = null;
+      let lastTimestamp = null;
+      function tick(timestamp) {
+        if (!playing) return;
+        if (lastTimestamp === null) lastTimestamp = timestamp;
+        const elapsed = timestamp - lastTimestamp;
+        if (elapsed >= 16) {
+          let next = Number(slider.value) + Math.max(1, Math.round(elapsed / 2.5));
+          if (next >= count - 1) {
+            next = count - 1;
+            playing = false;
+            play.textContent = 'Replay';
+          }
+          update(next);
+          lastTimestamp = timestamp;
+        }
+        if (playing) animationId = requestAnimationFrame(tick);
+      }
+      play.addEventListener('click', () => {
+        if (playing) {
+          playing = false;
+          play.textContent = 'Play';
+          if (animationId) cancelAnimationFrame(animationId);
+          return;
+        }
+        if (Number(slider.value) >= count - 1) update(0);
+        playing = true;
+        play.textContent = 'Pause';
+        lastTimestamp = null;
+        animationId = requestAnimationFrame(tick);
+      });
+      slider.addEventListener('input', () => {
+        if (playing) {
+          playing = false;
+          play.textContent = 'Play';
+          if (animationId) cancelAnimationFrame(animationId);
+        }
+        update(Number(slider.value));
+      });
+      update(0);
+    })();
+  </script>
+</div>

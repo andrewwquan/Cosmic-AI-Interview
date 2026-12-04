@@ -36,20 +36,23 @@ def _damped_frequency(omega, beta):
 # Fixed-step integrators (Task 1)
 # ---------------------------------------------------------------------------
 
-def rhs(t, y, omega, beta, u=None):
-    """First-order form of x'' = -omega**2 x - beta x' + u(t).
+def rhs(t, y, omega, beta, u=None, *, position_force=None):
+    """First-order form of x'' = -omega**2 x - beta x' + u(t) + f(x).
 
     With state y = (x, v) and v = x', the system is
-        y' = f(t, y) = ( v,  -omega^2 x - beta v + u(t) ).
+        y' = ( v,  -omega^2 x - beta v + u(t) + f(x) ).
 
     t:     time (scalar).
     y:     state (x, v).
     omega: natural angular frequency.
     beta:  damping coefficient.
-    u:     callable u(t) for the force, or None for the unforced problem.
+    u:     optional time-dependent acceleration u(t).
+    position_force: optional additional acceleration f(x) at the current position.
     """
     x, v = y
     forcing = 0.0 if u is None else u(t)
+    if position_force is not None:
+        forcing = forcing + position_force(x)
     return np.array([v, -(omega**2) * x - beta * v + forcing], dtype=float)
 
 
@@ -207,18 +210,18 @@ def analytic_undamped(t, x0, v0, omega, t0=0.0):
 # Forced problem
 # ---------------------------------------------------------------------------
 
-def simulate(u_func, x0, v0, omega, beta, t_eval, t0=None, max_step=None):
-    """Integrate x'' = -omega^2 x - beta x' + u(t) and return x at t_eval.
+def simulate(u_func, x0, v0, omega, beta, t_eval, t0=None, max_step=None, *, position_force=None):
+    """Integrate x'' = -omega^2 x - beta x' + u(t) + f(x) and return x at t_eval.
 
     The ODE is solved as the first-order system y = (x, v) given by `rhs`,
     with scipy's DOP853 (8th-order adaptive Runge-Kutta) at rtol = 1e-10,
     atol = 1e-12. Task 1 showed that solve_ivp at default tolerances is off by
     about 2% of the amplitude, so the tight tolerances are required, not
     cosmetic. The hand-written fixed-step RK4 is not used here because its
-    error at h = 0.01 (~1e-5) is larger than the smallest observation noise we
-    study (1e-4).
+    error is not far enough from the noise to generate an accurate "truth" dataset.
 
     u_func:   vectorized callable u(t); None means u = 0.
+    position_force: optional callable f(x) evaluated at each integration stage.
     x0, v0:   position and velocity at t0.
     omega:    natural angular frequency.
     beta:     damping coefficient.
@@ -242,7 +245,7 @@ def simulate(u_func, x0, v0, omega, beta, t_eval, t0=None, max_step=None):
         max_step = np.min(np.diff(t_eval)) if t_eval.size > 1 else np.inf
 
     sol = solve_ivp(
-        lambda t, y: rhs(t, y, omega, beta, u_func),
+        lambda t, y: rhs(t, y, omega, beta, u_func, position_force=position_force),
         (t0, t_eval[-1]),
         [x0, v0],
         method="DOP853",

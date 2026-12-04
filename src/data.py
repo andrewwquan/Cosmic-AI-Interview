@@ -2,11 +2,12 @@
 
 import numpy as np
 
+from src.forces import zero_force
 from src.oscillator import simulate
 
 
 def make_observations(
-    force,
+    force=zero_force,
     omega=2 * np.pi,
     beta=0.5,
     x0=1.0,
@@ -17,8 +18,10 @@ def make_observations(
     sigma=0.01,
     seed=0,
     n_dense=2001,
+    *,
+    position_force=None,
 ):
-    """Simulate x'' = -omega^2 x - beta x' + u(t) and observe it with noise.
+    """Simulate x'' = -omega^2 x - beta x' + u(t) + f(x) and observe it with noise.
 
     Observation model:
         t_i = t_start + i * dt,   i = 0, ..., N,   N = round((t_end - t_start) / dt)
@@ -27,7 +30,8 @@ def make_observations(
     Defaults are the demo setting: omega = 2 pi, beta = 0.5, x0 = 1, v0 = 0,
     window [0, 10], dt = 0.05, sigma = 0.01, seed = 0.
 
-    force:   vectorized callable u(t), e.g. a function from src.forces.
+    force:   vectorized time-dependent drive u(t), zero by default.
+    position_force: optional vectorized acceleration f(x), e.g. cubic_restoring.
     omega:   natural angular frequency.
     beta:    damping coefficient.
     x0, v0:  position and velocity at t_start.
@@ -40,7 +44,8 @@ def make_observations(
 
     Returns a dict with
         t_obs, y_obs, x_true_obs:          observation times, noisy and true positions,
-        t_dense, x_true_dense, u_true_dense: dense grid with true position and force,
+        t_dense, x_true_dense, u_true_dense: dense grid with true position and
+            total additional acceleration u(t) + f(x_true),
         params:                            the arguments above, for labelling and
                                            for passing omega/beta to the methods.
     """
@@ -50,8 +55,11 @@ def make_observations(
     t_obs = t_start + dt * np.arange(n_steps + 1)
     t_dense = np.linspace(t_start, t_end, n_dense)
 
-    x_true_obs = simulate(force, x0, v0, omega, beta, t_obs)
-    x_true_dense = simulate(force, x0, v0, omega, beta, t_dense)
+    x_true_obs = simulate(force, x0, v0, omega, beta, t_obs, position_force=position_force)
+    x_true_dense = simulate(force, x0, v0, omega, beta, t_dense, position_force=position_force)
+    u_true_dense = force(t_dense)
+    if position_force is not None:
+        u_true_dense = u_true_dense + position_force(x_true_dense)
 
     rng = np.random.default_rng(seed)
     y_obs = x_true_obs + sigma * rng.standard_normal(t_obs.size)
@@ -62,7 +70,7 @@ def make_observations(
         "x_true_obs": x_true_obs,
         "t_dense": t_dense,
         "x_true_dense": x_true_dense,
-        "u_true_dense": force(t_dense),
+        "u_true_dense": u_true_dense,
         "params": {
             "omega": omega,
             "beta": beta,

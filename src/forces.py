@@ -1,13 +1,21 @@
-"""Ground-truth forces u(t) for synthetic experiments.
+"""Ground-truth forces for synthetic oscillator experiments.
 
-Every function takes an array of times and returns u at those times, so it can
-be passed directly to `simulate` and evaluated on dense grids for plotting.
+FORCES contains time-dependent inputs u(t). The additional restoring force
+cubic_restoring(x) uses the particle's position and is passed to the solver
+as position_force. Both kinds can be evaluated on scalars or arrays.
 Frequencies are angular (rad per unit time), matching omega in the ODE: with
 the default omega = 2 pi, `sine_resonant` drives the oscillator exactly at its
 natural frequency.
 """
 
+from functools import partial
+
 import numpy as np
+
+
+def zero_force(t):
+    """Return zero external acceleration at every time in scalar or array t."""
+    return np.zeros_like(t, dtype=float)
 
 
 def sine_off_resonance(t, amp=5.0, freq=1.0 * np.pi):
@@ -34,6 +42,17 @@ def sine_resonant(t, amp=1.0, freq=2 * np.pi):
     """
     t = np.asarray(t, dtype=float)
     return amp * np.sin(freq * t)
+
+
+def matched_sine_forces(amp=1.0):
+    """Return the two sinusoidal time drives with a common peak amplitude amp.
+
+    Frequencies are pi and 2*pi for comparison with the default omega = 2*pi.
+    """
+    return {
+        "sine_off_resonance": partial(sine_off_resonance, amp=amp),
+        "sine_resonant": partial(sine_resonant, amp=amp),
+    }
 
 
 def gaussian_pulse(t, amp=20.0, center=5.0, width=0.3):
@@ -63,7 +82,18 @@ def step(t, amp=10.0, t_on=4.0):
     return np.where(t >= t_on, amp, 0.0)
 
 
+def cubic_restoring(x, alpha=1.0):
+    """Return the additional acceleration -alpha*x^3 at position(s) x.
+
+    A positive alpha strengthens the restoring force away from the origin.
+    At |x| = 1 and omega = 2*pi, the default contributes about 2.5% of
+    the harmonic acceleration magnitude.
+    """
+    return -alpha * np.asarray(x, dtype=float)**3
+
+
 FORCES = {
+    "zero": zero_force,
     "sine_off_resonance": sine_off_resonance,
     "sine_resonant": sine_resonant,
     "gaussian_pulse": gaussian_pulse,

@@ -1,0 +1,43 @@
+# Approach B implementation handoff
+
+Implement **fitting a smooth force through the oscillator** for Interview Tasks 2 and 3. Build the reusable estimator in `src/methods/basis_green.py` and run the validation in [the Approach B notebook](../notebooks/02b_approachB_forward_force.ipynb). Use the [project specification](project_spec.md) for the method contract and the [interview brief](../CosmicAI_Interview_Questions.pdf) for Task 2 and 3 scope. The notebook contains an implementation outline and a setup cell. The code and validation results are the next context's deliverables.
+
+## Why change the model
+
+The data are noisy position snapshots of $x''+\beta x'+\omega^2x=u(t)$, with known $\omega$ and $\beta$. Approach A smooths position with a natural cubic spline and uses its derivatives to estimate the force. The second derivative amplifies measurement noise. The natural spline also forces zero endpoint curvature, causing a false force at release even on clean unforced data. Approach B puts the spline on the **force** and uses the ODE to predict positions. Two candidate forces can still predict nearly the same samples. The smoothness penalty resolves part of that ambiguity by preference for smoother forces.
+
+The [Approach A notebook](../notebooks/02a_approachA_smoothing_differentiation.ipynb) contains all baseline runs. The default oscillator uses $\omega=2\pi$, $\beta=0.5$, $x_0=1$, $v_0=0$, time window $[0,10]$, observation spacing $0.05$, and noisy position standard deviation $0.01$. Five-seed results use seeds 0 through 4.
+
+| Approach A spline benchmark | Interior force RMSE | Full-window force RMSE |
+|---|---:|---:|
+| Gaussian pulse, noisy, seed 0 | 2.26 | 3.06 |
+| Zero force, clean | 0.045 | 1.635 |
+| Zero force, noisy, five-seed mean | 2.408 | 3.266 |
+| Step, noisy, five-seed mean | 2.42 | 3.27 |
+
+On the default pulse, an oracle scan using the true force reached interior RMSE 0.23. Position GCV chose a much smaller smoothing parameter and gave 2.26. Approach B still scores **position prediction** with GCV. Its change is the quantity being regularized. The optional local endpoint polynomial in Approach A reduced noisy zero-force full-window RMSE to 2.495. Identify that correction explicitly if showing it alongside the main GCV spline baseline.
+
+## Build the estimator
+
+1. **Keep the common interface.** Implement `reconstruct(t_obs, y_obs, omega, beta, t_eval, sigma=None, ...)` returning `(u_mean, u_std, info)`. Use `t0 = t_obs[0]`. Validate paired finite observations, strictly increasing observation times, and evaluation points inside the observation interval. The forward model supports irregular observation times. Use the pinned NumPy, SciPy, Matplotlib, pytest, and ipykernel environment.
+
+2. **Represent the force on the observation window.** Use $K=40$ cubic B-splines with evenly spaced interior knots and degree-plus-one repetitions at each end. There are $K-4$ interior knots for degree 3. A basis built with `BSpline(knots, np.eye(K), 3, extrapolate=False)` evaluates all $K$ basis functions together. Use the same knot vector for computing the response and for evaluating the reconstructed force. Check that the basis sums to one, including at both endpoints.
+
+3. **Build one position design matrix.** Set the first two columns to the homogeneous responses from `src.oscillator.homogeneous_basis(t_obs, t0, omega, beta)`. Their coefficients estimate the initial position and velocity. For each force basis function $\phi_k$, use `simulate(phi_k, 0.0, 0.0, omega, beta, t_obs, t0=t0, max_step=...)` to produce one more column. This column equals $\int_{t_0}^{t_i}G(t_i-s)\phi_k(s)\,ds$. Cap the integration step using observation cadence and knot spacing so the solver samples the compactly supported pushes. Build the matrix once per time grid and oscillator configuration, outside the smoothing scan. Reuse it across seeds and test forces if repeated integration becomes a bottleneck.
+
+4. **Solve a penalized linear problem.** In $\theta=(x_0,v_0,c_1,\ldots,c_K)$, minimize $\lVert y-A\theta\rVert^2+\lambda\lVert D_2c\rVert^2$. Use `np.diff(np.eye(K), n=2, axis=0)` and prepend two zero columns to make $L$, so the penalty leaves the initial state free. Let $Q=A^\top A+\lambda L^\top L$. Use Cholesky and linear solves for $\hat\theta$ and diagnostics. Avoid forming an explicit inverse. If factorization fails, check the rank, scaling, and cadence before adding jitter. If jitter is needed, record it and use the same system for all diagnostics.
+
+5. **Choose smoothing from the observed positions.** Start with a log-spaced grid such as $10^{-8}$ to $10^4$. For each $\lambda$, calculate `rss = ||y - A @ theta||**2` and `dof = trace(solve(Q, A.T @ A))`. The GCV score is $n\,\mathrm{RSS}/(n-\mathrm{dof})^2$. Skip scores with no usable residual degrees of freedom and check whether the minimum sits on a grid boundary. Return the selected $\lambda$, the GCV curve, effective degrees of freedom, fitted positions, estimated initial state, and singular values of $A$ in `info`. If `sigma` is omitted, estimate its square as $\mathrm{RSS}/(n-\mathrm{dof})$ using the selected fit.
+
+6. **Evaluate the force and its uncertainty.** Let $B=[0,0,\Phi(t_{\rm eval})]$. The force estimate is $B\hat\theta$. For the conditional uncertainty in the spec, compute the diagonal of $\sigma^2 BQ^{-1}B^\top$ by solving with $B^\top$, then take square roots. This is a pointwise, model-based band at the selected $\lambda$. Check empirical coverage across seeds and discuss uncertainty in poorly observed patterns, especially near the final observation where the force has little time to affect position.
+
+## Validate Tasks 2 and 3
+
+1. Check the forward map before evaluating reconstruction. With zero force coefficients it should reproduce the analytic unforced solution. For a fixed vector of spline weights and known initial conditions, $A\theta$ should agree with a direct simulation of the combined force. Repeat a small case with a shifted time origin. Verify dimensions, finite results, and nonnegative force standard deviations.
+2. Demonstrate reconstruction on the **Gaussian pulse** of height 20, center 5, and width 0.3. Show position snapshots and fitted positions, true and estimated force, the GCV curve, and the singular values of $A$. Compare against Approach A on the same observations. Report pulse height and peak timing, plus full and interior RMSE. Score the force only after estimating it.
+3. Run the **zero-force control** with clean readings and with $\sigma=0.01$ over five seeds. Report full and interior RMSE and inspect both endpoints for spurious force. The known true force is zero even while the particle moves.
+4. Run the **step** from 0 to 10 at $t=4$ on the same cadence and seeds. Compare onset timing, how widely the estimated force spreads the jump, and the recovered plateau. Cubic force splines can still blur the discontinuity. The matched-amplitude sinusoids are available for a follow-up comparison of recovered amplitude and phase at and below the natural frequency.
+5. Vary observation noise or cadence on a matched set of observations and summarize error across seeds. Start with the existing noise levels `[1e-4, 1e-3, 5e-3, 1e-2, 5e-2]` at `dt=0.05`. Use the same readings for both approaches within each case. Use `interior_mask` to trim 5% per edge, and report the full-window result too. If showing the pointwise uncertainty band, report its measured coverage across seeds and distinguish the step from smooth cases.
+6. Interpret the spectrum and failure modes. A force pattern with a small position response can be consistent with many datasets within the noise. A low position error alone is insufficient evidence of good force recovery. For a short sensitivity check, hold the zero-force observations fixed and change only the assumed $\omega$ by +2%. The continuous-time equivalent force with exact derivatives is $(\omega_{\rm assumed}^2-\omega_{\rm true}^2)x(t)$, about 1.595 at release. Compare against it as a reference. The change in the forward estimator's fitted force need not match it exactly because the design matrix and the fit change.
+
+Reuse [src/data.py](../src/data.py), [src/forces.py](../src/forces.py), [src/oscillator.py](../src/oscillator.py), [src/metrics.py](../src/metrics.py), and [src/plotting.py](../src/plotting.py). Save figures to `results/figures/` and run the notebook end to end plus pytest. Keep the stellar snapshot connection conceptual for the interview. The shared cubic force and Gaussian-process model are possible later extensions. Give the most space to the model equation, its assumptions, and the comparison with Approach A.
